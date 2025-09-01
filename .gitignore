@@ -1,0 +1,5 @@
+# Python virtual environment
+ros2_unbag_venv/
+
+# IDE
+.vscode/
