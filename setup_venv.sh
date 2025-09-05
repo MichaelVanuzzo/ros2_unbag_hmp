@@ -14,7 +14,12 @@ echo "Virtual environment path: ${VENV_PATH}"
 # Initialize and update git submodules
 echo "Initializing and updating git submodules..."
 cd "${SCRIPT_DIR}"
-git submodule update --init --recursive
+if git submodule update --init --recursive 2>/dev/null; then
+    echo "Git submodules updated successfully."
+else
+    echo "Warning: Failed to update git submodules. This might be expected if not in a proper git repository."
+    echo "Continuing with setup..."
+fi
 
 # Check if virtual environment already exists
 if [ -d "${VENV_PATH}" ]; then
@@ -30,6 +35,8 @@ if [ -d "${VENV_PATH}" ]; then
 
     # Install/upgrade ros2-unbag from local directory
     echo "Installing/upgrading ros2-unbag from local directory..."
+    # Set a fallback version for setuptools-scm since git repository structure might be incomplete
+    export SETUPTOOLS_SCM_PRETEND_VERSION_FOR_ROS2_UNBAG="1.0.0.dev0"
     pip install --upgrade "${SCRIPT_DIR}/ros2_unbag"
 
     deactivate
@@ -56,7 +63,7 @@ fi
 
 # Create virtual environment
 echo "Creating virtual environment '${VENV_NAME}'..."
-python3 -m venv "${VENV_PATH}"
+python3 -m venv --system-site-packages "${VENV_PATH}"
 
 # Check if virtual environment was created successfully
 if [ $? -eq 0 ]; then
@@ -71,6 +78,8 @@ if [ $? -eq 0 ]; then
 
     # Install ros2-unbag from local directory
     echo "Installing ros2-unbag from local directory..."
+    # Set a fallback version for setuptools-scm since git repository structure might be incomplete
+    export SETUPTOOLS_SCM_PRETEND_VERSION_FOR_ROS2_UNBAG="1.0.0.dev0"
     pip install "${SCRIPT_DIR}/ros2_unbag"
 
     # Deactivate virtual environment

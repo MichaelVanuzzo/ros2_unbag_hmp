@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VENV_NAME="ros2_unbag_venv"
 VENV_PATH="${SCRIPT_DIR}/${VENV_NAME}"
 
-ROS_DISTRO="jazzy"  # Change this to your ROS 2 distribution if needed
+ROS_DISTRO="humble"  # Change this to your ROS 2 distribution if needed
 
 # Check if virtual environment exists
 if [ ! -d "${VENV_PATH}" ]; then
@@ -23,7 +23,7 @@ echo "Sourcing ROS 2..."
 source /opt/ros/${ROS_DISTRO}/setup.bash
 
 # Set PYTHONPATH to include ROS 2 and the virtual environment
-export PYTHONPATH="/opt/ros/${ROS_DISTRO}/lib/python3.12/site-packages:$VIRTUAL_ENV/lib/python3.12/site-packages"
+export PYTHONPATH="/opt/ros/${ROS_DISTRO}/lib/python3.10/site-packages:/opt/ros/${ROS_DISTRO}/local/lib/python3.10/dist-packages:$VIRTUAL_ENV/lib/python3.10/site-packages"
 
 echo ""
 echo "Virtual environment and ROS 2 activated successfully!"
