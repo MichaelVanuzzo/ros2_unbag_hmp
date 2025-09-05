@@ -11,6 +11,11 @@ VENV_PATH="${SCRIPT_DIR}/${VENV_NAME}"
 echo "Repository directory: ${SCRIPT_DIR}"
 echo "Virtual environment path: ${VENV_PATH}"
 
+# Initialize and update git submodules
+echo "Initializing and updating git submodules..."
+cd "${SCRIPT_DIR}"
+git submodule update --init --recursive
+
 # Check if virtual environment already exists
 if [ -d "${VENV_PATH}" ]; then
     echo "Virtual environment '${VENV_NAME}' already exists at: ${VENV_PATH}"
@@ -23,9 +28,9 @@ if [ -d "${VENV_PATH}" ]; then
     echo "Upgrading pip..."
     pip install --upgrade pip
 
-    # Install/upgrade ros2-unbag
-    echo "Installing/upgrading ros2-unbag..."
-    pip install --upgrade ros2-unbag
+    # Install/upgrade ros2-unbag from local directory
+    echo "Installing/upgrading ros2-unbag from local directory..."
+    pip install --upgrade "${SCRIPT_DIR}/ros2_unbag"
 
     deactivate
 
@@ -64,9 +69,9 @@ if [ $? -eq 0 ]; then
     echo "Upgrading pip..."
     pip install --upgrade pip
 
-    # Install ros2-unbag
-    echo "Installing ros2-unbag..."
-    pip install ros2-unbag
+    # Install ros2-unbag from local directory
+    echo "Installing ros2-unbag from local directory..."
+    pip install "${SCRIPT_DIR}/ros2_unbag"
 
     # Deactivate virtual environment
     deactivate
