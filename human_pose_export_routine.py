@@ -12,7 +12,7 @@ from ros2_unbag.core.routines.base import ExportRoutine, ExportMode, ExportMetad
 
 
 @ExportRoutine("your_package/msg/HumanPose", ["HumanPose/json"], mode=ExportMode.SINGLE_FILE)
-def export_human_pose_json(msg, path: Path, fmt: str, metadata: ExportMetadata):
+def export_human_pose_json(msg, path: Path, fmt: str, metadata: ExportMetadata, bag_timestamp=None):
     """
     Export HumanPose messages to JSON format.
     All poses are saved to a single JSON file as separate objects.
@@ -22,6 +22,7 @@ def export_human_pose_json(msg, path: Path, fmt: str, metadata: ExportMetadata):
         path: Output file path (without extension).
         fmt: Desired export format (e.g. "text/plain").
         metadata: Additional metadata (e.g. index, max index).
+        bag_timestamp: Bag timestamp in nanoseconds.
 
     Returns:
         None
@@ -33,6 +34,7 @@ def export_human_pose_json(msg, path: Path, fmt: str, metadata: ExportMetadata):
     # Extract pose data from the message
     pose_data = {
         "timestamp": {"sec": msg.header.stamp.sec, "nanosec": msg.header.stamp.nanosec},
+        "bag_timestamp": {"nanosec": bag_timestamp},
         "frame_id": msg.header.frame_id,
         "body_model_type": msg.body_model_type,
         "num_joints": msg.num_joints,
@@ -47,7 +49,7 @@ def export_human_pose_json(msg, path: Path, fmt: str, metadata: ExportMetadata):
 
 
 @ExportRoutine("your_package/msg/HumanPose", ["HumanPose/csv"], mode=ExportMode.SINGLE_FILE)
-def export_human_pose_csv(msg, path: Path, fmt: str, metadata: ExportMetadata):
+def export_human_pose_csv(msg, path: Path, fmt: str, metadata: ExportMetadata, bag_timestamp=None):
     """
     Export HumanPose messages to CSV format.
     All poses are saved to a single CSV file with flattened rotation data.
@@ -57,6 +59,7 @@ def export_human_pose_csv(msg, path: Path, fmt: str, metadata: ExportMetadata):
         path: Output file path (without extension).
         fmt: Desired export format (e.g. "text/plain").
         metadata: Additional metadata (e.g. index, max index).
+        bag_timestamp: Bag timestamp in nanoseconds.
 
     Returns:
         None
@@ -69,7 +72,7 @@ def export_human_pose_csv(msg, path: Path, fmt: str, metadata: ExportMetadata):
     timestamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
 
     # Create row data - flatten rotations for CSV
-    row_data = [timestamp, msg.header.frame_id, msg.body_model_type, msg.num_joints, msg.trans.x, msg.trans.y, msg.trans.z]
+    row_data = [timestamp, bag_timestamp, msg.header.frame_id, msg.body_model_type, msg.num_joints, msg.trans.x, msg.trans.y, msg.trans.z]
 
     # Add flattened rotations
     row_data.extend(list(msg.rots))
@@ -80,7 +83,7 @@ def export_human_pose_csv(msg, path: Path, fmt: str, metadata: ExportMetadata):
 
         if metadata.index == 0:
             # Create header row
-            headers = ["timestamp", "frame_id", "body_model_type", "num_joints", "trans_x", "trans_y", "trans_z"]
+            headers = ["timestamp", "bag_timestamp", "frame_id", "body_model_type", "num_joints", "trans_x", "trans_y", "trans_z"]
 
             # Add rotation headers (assuming maximum common number of joints)
             max_rots = len(msg.rots)
@@ -94,7 +97,7 @@ def export_human_pose_csv(msg, path: Path, fmt: str, metadata: ExportMetadata):
 
 
 @ExportRoutine("your_package/msg/HumanPose", ["HumanPose/numpy"], mode=ExportMode.SINGLE_FILE)
-def export_human_pose_numpy(msg, path: Path, fmt: str, metadata: ExportMetadata):
+def export_human_pose_numpy(msg, path: Path, fmt: str, metadata: ExportMetadata, bag_timestamp=None):
     """
     Export HumanPose messages to NumPy format (.npz file).
     Accumulates all pose data and writes a single compressed NumPy archive at the end.
@@ -104,6 +107,7 @@ def export_human_pose_numpy(msg, path: Path, fmt: str, metadata: ExportMetadata)
         path: Output file path (without extension).
         fmt: Desired export format (e.g. "text/plain").
         metadata: Additional metadata (e.g. index, max index).
+        bag_timestamp: Bag timestamp in nanoseconds.
 
     Returns:
         None
@@ -115,6 +119,7 @@ def export_human_pose_numpy(msg, path: Path, fmt: str, metadata: ExportMetadata)
     # Initialize storage on first message
     if metadata.index == 0:
         ps["timestamps"] = []
+        ps["bag_timestamps"] = []
         ps["frame_ids"] = []
         ps["body_model_types"] = []
         ps["num_joints"] = []
@@ -123,6 +128,7 @@ def export_human_pose_numpy(msg, path: Path, fmt: str, metadata: ExportMetadata)
 
     # Add current message data
     ps["timestamps"].append(np.array([msg.header.stamp.sec, msg.header.stamp.nanosec]))
+    ps["bag_timestamps"].append(np.array([bag_timestamp]))
     ps["frame_ids"].append(msg.header.frame_id)
     ps["body_model_types"].append(msg.body_model_type)
     ps["num_joints"].append(msg.num_joints)
@@ -133,6 +139,7 @@ def export_human_pose_numpy(msg, path: Path, fmt: str, metadata: ExportMetadata)
     if metadata.index == metadata.max_index:
         final_data = {
             "timestamps": np.array(ps["timestamps"]),
+            "bag_timestamps": np.array(ps["bag_timestamps"]),
             "frame_ids": np.array(ps["frame_ids"]),
             "body_model_types": np.array(ps["body_model_types"]),
             "num_joints": ps["num_joints"],
