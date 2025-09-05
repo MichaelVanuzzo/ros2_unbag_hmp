@@ -11,7 +11,7 @@ from pathlib import Path
 from ros2_unbag.core.routines.base import ExportRoutine, ExportMode, ExportMetadata
 
 
-@ExportRoutine("your_package/msg/HumanPose", ["HumanPose/json"], mode=ExportMode.SINGLE_FILE)
+@ExportRoutine("rt_hmp_interfaces/msg/HumanPose", ["HumanPose/json"], mode=ExportMode.SINGLE_FILE)
 def export_human_pose_json(msg, path: Path, fmt: str, metadata: ExportMetadata, bag_timestamp=None):
     """
     Export HumanPose messages to JSON format.
@@ -31,8 +31,16 @@ def export_human_pose_json(msg, path: Path, fmt: str, metadata: ExportMetadata, 
     if fmt != "HumanPose/json":
         raise ValueError(f"Unsupported format: {fmt}")
 
+    # Use persistent storage to accumulate data across calls
+    ps = export_human_pose_numpy.persistent_storage
+
+    if metadata.index == 0:
+        ps["poses"] = {}
+
+    timestamp = int(msg.header.stamp.sec * 1e9 + msg.header.stamp.nanosec)
+
     # Extract pose data from the message
-    pose_data = {
+    ps["poses"][timestamp] = {
         "timestamp": {"sec": msg.header.stamp.sec, "nanosec": msg.header.stamp.nanosec},
         "bag_timestamp": {"nanosec": bag_timestamp},
         "frame_id": msg.header.frame_id,
@@ -42,13 +50,13 @@ def export_human_pose_json(msg, path: Path, fmt: str, metadata: ExportMetadata, 
         "rotations": list(msg.rots),
     }
 
-    mode = "w" if metadata.index == 0 else "a"
-    with open(path.with_suffix(".json"), mode) as f:
-        json.dump(pose_data, f)
-        f.write("\n")
+    if metadata.index == metadata.max_index:
+        with open(path.with_suffix(".json"), "w") as f:
+            json.dump(ps["poses"], f)
+            f.write("\n")
 
 
-@ExportRoutine("your_package/msg/HumanPose", ["HumanPose/csv"], mode=ExportMode.SINGLE_FILE)
+@ExportRoutine("rt_hmp_interfaces/msg/HumanPose", ["HumanPose/csv"], mode=ExportMode.SINGLE_FILE)
 def export_human_pose_csv(msg, path: Path, fmt: str, metadata: ExportMetadata, bag_timestamp=None):
     """
     Export HumanPose messages to CSV format.
@@ -69,7 +77,7 @@ def export_human_pose_csv(msg, path: Path, fmt: str, metadata: ExportMetadata, b
         raise ValueError(f"Unsupported format: {fmt}")
 
     # Prepare CSV data
-    timestamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+    timestamp = int(msg.header.stamp.sec* 1e9 + msg.header.stamp.nanosec)
 
     # Create row data - flatten rotations for CSV
     row_data = [timestamp, bag_timestamp, msg.header.frame_id, msg.body_model_type, msg.num_joints, msg.trans.x, msg.trans.y, msg.trans.z]
@@ -96,7 +104,7 @@ def export_human_pose_csv(msg, path: Path, fmt: str, metadata: ExportMetadata, b
         writer.writerow(row_data)
 
 
-@ExportRoutine("your_package/msg/HumanPose", ["HumanPose/numpy"], mode=ExportMode.SINGLE_FILE)
+@ExportRoutine("rt_hmp_interfaces/msg/HumanPose", ["HumanPose/numpy"], mode=ExportMode.SINGLE_FILE)
 def export_human_pose_numpy(msg, path: Path, fmt: str, metadata: ExportMetadata, bag_timestamp=None):
     """
     Export HumanPose messages to NumPy format (.npz file).
@@ -137,15 +145,16 @@ def export_human_pose_numpy(msg, path: Path, fmt: str, metadata: ExportMetadata,
 
     # On last message, save final file
     if metadata.index == metadata.max_index:
-        final_data = {
-            "timestamps": np.array(ps["timestamps"]),
-            "bag_timestamps": np.array(ps["bag_timestamps"]),
-            "frame_ids": np.array(ps["frame_ids"]),
-            "body_model_types": np.array(ps["body_model_types"]),
-            "num_joints": ps["num_joints"],
-            "translations": np.array(ps["translations"]),
-            "rotations": np.array(ps["rotations"]),
-            "num_poses": len(ps["timestamps"]),
-        }
+        poses_dict = {}
+        for idx in range(len(ps["timestamps"])):
+            timestamp_key = int(ps["timestamps"][idx][0] * 1e9 + ps["timestamps"][idx][1])
+            poses_dict[timestamp_key] = {
+                "bag_timestamp": ps["bag_timestamps"][idx],
+                "frame_id": ps["frame_ids"][idx],
+                "body_model_type": ps["body_model_types"][idx],
+                "num_joints": ps["num_joints"][idx],
+                "translation": ps["translations"][idx],
+                "rotation": ps["rotations"][idx],
+            }
 
-        np.savez_compressed(path.with_suffix(".npz"), **final_data)
+        np.savez_compressed(path.with_suffix(".npz"), poses_dict=poses_dict)
