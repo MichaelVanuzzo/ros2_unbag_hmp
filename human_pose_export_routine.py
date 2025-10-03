@@ -46,7 +46,7 @@ def export_human_pose_json(msg, path: Path, fmt: str, metadata: ExportMetadata, 
         "frame_id": msg.header.frame_id,
         "body_model_type": msg.body_model_type,
         "num_joints": msg.num_joints,
-        "translation": {"x": msg.trans.x, "y": msg.trans.y, "z": msg.trans.z},
+        "translation": [msg.trans.x, msg.trans.y, msg.trans.z],
         "rotations": list(msg.rots),
     }
 
@@ -135,8 +135,8 @@ def export_human_pose_numpy(msg, path: Path, fmt: str, metadata: ExportMetadata,
         ps["rotations"] = []
 
     # Add current message data
-    ps["timestamps"].append(np.array([msg.header.stamp.sec, msg.header.stamp.nanosec]))
-    ps["bag_timestamps"].append(np.array([bag_timestamp]))
+    ps["timestamps"].append({"sec": msg.header.stamp.sec, "nanosec": msg.header.stamp.nanosec})
+    ps["bag_timestamps"].append(bag_timestamp)
     ps["frame_ids"].append(msg.header.frame_id)
     ps["body_model_types"].append(msg.body_model_type)
     ps["num_joints"].append(msg.num_joints)
@@ -147,14 +147,15 @@ def export_human_pose_numpy(msg, path: Path, fmt: str, metadata: ExportMetadata,
     if metadata.index == metadata.max_index:
         poses_dict = {}
         for idx in range(len(ps["timestamps"])):
-            timestamp_key = int(ps["timestamps"][idx][0] * 1e9 + ps["timestamps"][idx][1])
+            timestamp_key = int(ps["timestamps"][idx]["sec"] * 1e9 + ps["timestamps"][idx]["nanosec"])
             poses_dict[timestamp_key] = {
+                "timestamp": ps["timestamps"][idx],
                 "bag_timestamp": ps["bag_timestamps"][idx],
                 "frame_id": ps["frame_ids"][idx],
                 "body_model_type": ps["body_model_types"][idx],
                 "num_joints": ps["num_joints"][idx],
-                "translation": ps["translations"][idx],
-                "rotation": ps["rotations"][idx],
+                "translations": ps["translations"][idx],
+                "rotations": ps["rotations"][idx],
             }
 
         np.savez_compressed(path.with_suffix(".npz"), poses_dict=poses_dict)
