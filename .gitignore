@@ -3,9 +3,10 @@ ros2_unbag_venv/
 
 # Compiled Python files
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
+*.egg-info/
 
-# IDE
+# IDE and OS
 .vscode/
+.idea/
+.DS_Store
